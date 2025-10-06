@@ -1,0 +1,69 @@
+syntax = "proto3";
+package im;
+option java_multiple_files = true;
+option java_package = "com.example.im.protocol";
+option java_outer_classname = "IMProtocols";
+
+// 消息类型枚举
+enum MsgType {
+  UNKNOWN = 0;
+  AUTH = 1;         // 认证请求
+  AUTH_RESP = 2;    // 认证响应
+  HEARTBEAT = 3;    // 心跳
+  TEXT = 4;         // 文本消息
+  ACK = 5;          // 客户端或服务端对消息确认
+  SYS_NOTICE = 6;   // 系统通知
+}
+
+// 基础包裹结构，所有消息统一通过 Envelope 传输
+message Envelope {
+  string trace_id = 1;           // 链路追踪，可选
+  MsgType type = 2;              // 消息类型
+  int64 timestamp = 3;           // 客户端或服务端发送时间(毫秒)
+  string msg_id = 4;             // 全局唯一消息ID（ACK/去重）
+  string conversation_id = 5;    // 会话ID（单聊：按用户对拼接；群聊：群ID）
+  int64 sequence = 6;            // 会话内单调递增序列，发送时可为空，服务端回填
+  oneof body {                   // 具体负载
+    Auth auth = 10;
+    AuthResp auth_resp = 11;
+    Heartbeat heartbeat = 12;
+    TextMessage text = 13;
+    Ack ack = 14;
+    SysNotice sys_notice = 15;
+  }
+}
+
+message Auth {
+  string token = 1;  // 登录 token
+  string device_id = 2; // 设备ID
+  string client_version = 3;
+}
+
+message AuthResp {
+  bool success = 1;
+  int32 code = 2;          // 错误码
+  string message = 3;      // 描述
+  int64 server_time = 4;   // 服务器当前时间
+}
+
+message Heartbeat {
+  int64 client_time = 1;
+}
+
+message TextMessage {
+  string from = 1;          // 发送者
+  string to = 2;            // 接收者(用户或群ID)
+  bool group = 3;           // 是否群聊
+  string content = 4;       // 文本内容（UTF-8）
+}
+
+message Ack {
+  string ack_msg_id = 1;    // 被确认的消息ID
+  int64 receive_time = 2;   // 接收方收到时间
+  bool server = 3;          // 是否服务端产生的 ACK
+}
+
+message SysNotice {
+  string title = 1;
+  string content = 2;
+}
